@@ -8,7 +8,7 @@
 [![Tasks](https://img.shields.io/badge/tasks-4-blue)](#-tasks)
 [![Tasks](https://img.shields.io/badge/websites-100-blue)](#-websites)
 [![Tasks](https://img.shields.io/badge/documents-18.4M-blue)](#-documents)
-[![License](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-orange)](LICENSE)
 
 <img src="AgentWebBench.jpg" alt="AgentWebBench" width="900">
 

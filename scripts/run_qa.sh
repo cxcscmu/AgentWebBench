@@ -51,7 +51,7 @@ else
     CMD="python3 main.py --batch_file ${BATCH_FILE} --answer_dir ${ANSWER_DIR} --log_dir ${LOG_DIR} --method ${METHOD} --task_type ${TASK_TYPE} --api_type ${API_TYPE} --model_id ${MODEL_ID}"
 fi
 echo -e "===============Running command===============\n${CMD}\n============================================="
-${CMD}
+${CMD} || { echo "Run failed (see error above); skipping evaluation." >&2; exit 1; }
 
 
 python awbench/evaluation/qa/evaluation.py \

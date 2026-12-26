@@ -43,7 +43,7 @@ fi
 # Retrieve (no LLM)
 CMD="python3 -m awbench.classic_ir --batch_file ${BATCH_FILE} --answer_dir ${ANSWER_DIR} --num_docs ${NUM_DOCS}"
 echo -e "===============Running command===============\n${CMD}\n============================================="
-${CMD}
+${CMD} || { echo "Run failed (see error above); skipping evaluation." >&2; exit 1; }
 
 # Evaluate (NDCG / Recall)
 python awbench/evaluation/document_evaluation.py \

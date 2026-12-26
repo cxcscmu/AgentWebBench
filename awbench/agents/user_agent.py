@@ -16,7 +16,8 @@ from datetime import datetime
 
 from awbench.websites import query_websites
 from awbench.doc_retrieval import query_docs
-from awbench.config import CONCURRENT_NUM
+from awbench.utils.awbench_api import select_websites
+from awbench.config import CONCURRENT_NUM, TOOL_EMBED_TOP_K_SITES
 from awbench.prompts import format_reminder_prompt, summary_reminder_prompt
 from awbench.agents.base import BaseAgent
 from awbench.agents.llm_client import get_llm_client, call_llm
@@ -455,7 +456,17 @@ class UserAgent(BaseAgent):
                 query = json.loads(query)
                 documents = query_websites(query, log_dir=log_dir, question_id=question_id, content_agent_max_turns=self.content_agent_max_turns, docs_per_site=self.docs_per_site, llm_config=llm_config)
             elif self.method == 'tool_embed':
-                documents = query_websites(query, log_dir=log_dir, question_id=question_id, content_agent_max_turns=self.content_agent_max_turns, docs_per_site=self.docs_per_site, llm_config=llm_config)
+                # Tool_E: the user agent emits a plain query; the top-k websites are
+                # chosen by cosine similarity between the query embedding and the
+                # website embeddings (server-side), then each is searched directly.
+                query_text = query.strip()
+                selected = select_websites(query_text, k=TOOL_EMBED_TOP_K_SITES)
+                selection_log = f"[tool_embed] websites selected by embedding for [{query_text}]: {selected}"
+                print(selection_log)
+                if log_dir:
+                    with open(os.path.join(log_dir, "agent_debug.log"), 'a', encoding='utf-8') as f:
+                        f.write(selection_log + "\n")
+                documents = query_websites({"query": query_text, "websites": selected}, log_dir=log_dir, question_id=question_id, content_agent_max_turns=self.content_agent_max_turns, docs_per_site=self.docs_per_site, llm_config=llm_config)
             elif self.method == 'classical':
                 documents = query_docs(query, num_docs=num_docs)
             elif self.method == 'multi_agent':

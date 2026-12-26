@@ -52,7 +52,7 @@ else
 fi
 
 echo -e "===============Running command===============\n${CMD}\n============================================="
-${CMD}
+${CMD} || { echo "Run failed (see error above); skipping evaluation." >&2; exit 1; }
 
 python awbench/evaluation/document_evaluation.py \
     --data_path ${BATCH_FILE} \

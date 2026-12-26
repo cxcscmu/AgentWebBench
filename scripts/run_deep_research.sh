@@ -52,7 +52,7 @@ else
 fi
 
 echo -e "===============Running command===============\n${CMD}\n============================================="
-${CMD}
+${CMD} || { echo "Run failed (see error above); skipping evaluation." >&2; exit 1; }
 
 EVAL_SUBDIR="${DATASET_WITH_DATE}/${API_TYPE}/${MODEL_ID}/${METHOD}"
 sh awbench/evaluation/deepresearchgym/run.sh "${EVAL_SUBDIR}"

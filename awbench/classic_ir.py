@@ -14,15 +14,15 @@ import argparse
 
 from awbench.config import RESULTS_DIR
 from awbench.data import load_questions
-from awbench.utils.awbench_api import search as awbench_search
+from awbench.doc_retrieval import query_docs, check_global_index, GlobalIndexUnavailableError
 
 
 def retrieve_doc_ids(query_text, num_docs):
-    """Top-k document IDs for a query from the AgentWebBench search API."""
+    """Top-k document IDs for a query by centralized search over the global index."""
     query_text = (query_text or "").strip()
     if not query_text:
         return []
-    results = awbench_search(query_text, k=max(1, int(num_docs)))
+    results = query_docs(query_text, num_docs=max(1, int(num_docs)))
     return [r["doc_id"] for r in results]
 
 
@@ -53,6 +53,12 @@ def main():
     parser.add_argument("--num_docs", type=int, default=10,
                         help="Number of documents to retrieve per query (default: 10).")
     args = parser.parse_args()
+
+    # Classic IR is centralized search; the hosted API only supports per-website search.
+    try:
+        check_global_index()
+    except GlobalIndexUnavailableError as e:
+        raise SystemExit(f"ERROR: classic_ir cannot run.\n{e}")
 
     if args.answer_dir is None:
         dir_name = os.path.basename(os.path.dirname(os.path.abspath(args.batch_file)))

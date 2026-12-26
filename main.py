@@ -15,6 +15,7 @@ from dotenv import load_dotenv
 from awbench.agents.llm_client import API_TYPES
 from awbench.agents.user_agent import UserAgent
 from awbench.prompts.build import build_prompt
+from awbench.doc_retrieval import check_global_index, GlobalIndexUnavailableError
 from awbench.data import (
     load_questions,
     load_web_recommendation,
@@ -40,6 +41,7 @@ def parse_args():
     parser.add_argument('--model_id', type=str, default=None, help='Model ID (default per API type if unset)')
     parser.add_argument('--url', type=str, default=None, help='Base URL for OpenAI-compatible APIs')
     parser.add_argument('--method', type=str, default='multi_agent',
+                        choices=['classical', 'tool_embed', 'tool_prompt', 'multi_agent'],
                         help='Coordination method: classical, tool_embed, tool_prompt, multi_agent')
     parser.add_argument('--content_agent_max_turns', type=int, default=15, help='Max turns per content agent')
     parser.add_argument('--docs_per_site', type=int, default=3, help='Max documents per website for a content agent')
@@ -48,6 +50,15 @@ def parse_args():
 
 def main():
     args = parse_args()
+
+    # classical needs centralized search, which the hosted API does not provide.
+    # Fail before any LLM call instead of aborting every question at its first search.
+    if args.method == 'classical':
+        try:
+            check_global_index()
+        except GlobalIndexUnavailableError as e:
+            raise SystemExit(f"ERROR: --method classical cannot run.\n{e}")
+
     os.makedirs(args.answer_dir, exist_ok=True)
     os.makedirs(args.log_dir, exist_ok=True)
 

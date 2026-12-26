@@ -4,11 +4,7 @@ Website retrieval functions: query_websites and related utilities.
 import os
 from typing import Dict, List, Union
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from awbench.utils.awbench_api import select_websites
 from awbench.retriever import get_website_retriever
-
-# Tool_E: number of websites selected by query-website embedding similarity.
-TOOL_EMBED_TOP_K_SITES = 3
 
 
 def _append_debug_log(log_dir: str, message: str) -> None:
@@ -117,10 +113,15 @@ def retrieve_docs_for_single_website_with_llm_agent(
     return result
 
 
-def query_websites(query: Union[Dict, str], agent_mode: bool = False, log_dir: str = None, question_id: str = None, content_agent_max_turns: int = 5, docs_per_site: int = 3, llm_config: dict = None) -> List[Union[str, dict]]:
+def query_websites(query: Dict, agent_mode: bool = False, log_dir: str = None, question_id: str = None, content_agent_max_turns: int = 5, docs_per_site: int = 3, llm_config: dict = None) -> List[Union[str, dict]]:
     """
+    Search an explicit, non-empty list of websites. Website selection is the
+    caller's job (the LLM for tool_prompt / multi_agent, the embedding selector
+    for tool_embed); this function never picks websites on its own, so a missing
+    or empty list is an error rather than a silent fallback.
+
     Args:
-        query: {"query": query string, "websites": [website names]} or a raw string query.
+        query: {"query": query string, "websites": [website names]}.
         agent_mode: whether to use agent-based retrieval.
         docs_per_site: number of documents to return for each website.
         log_dir: optional log directory for agent logging.
@@ -130,30 +131,16 @@ def query_websites(query: Union[Dict, str], agent_mode: bool = False, log_dir: s
         {"website": ..., "documents": [...]}).  Error/edge cases
         instead return a list of plain status strings.
     """
-    query_text = ""
-    target_websites = None
+    if not isinstance(query, dict):
+        return ['Not a valid query. Expected {"query": "...", "websites": ["..."]}.']
 
-    if isinstance(query, dict):
-        print("Prompt mode")
-        query_text = query.get("query", None)
-        target_websites = query.get("websites", None)
+    query_text = query.get("query")
+    target_websites = query.get("websites")
 
-        if target_websites is None or query_text is None:
-            return ["No websites or query text provided."]
-
-    elif isinstance(query, str):
-        print("Embedding mode")
-        query_text = query
-
-    if not query_text:
-        return ["Not a valid query."]
-
-    # Embedding mode (tool_embed): pick the top-k websites by query-website
-    # embedding similarity, then search each selected website.
-    if not target_websites:
-        target_websites = select_websites(query_text, k=TOOL_EMBED_TOP_K_SITES)
-        if not target_websites:
-            return ["No websites selected for this query."]
+    if not isinstance(query_text, str) or not query_text.strip():
+        return ["Not a valid query: query text is missing or empty."]
+    if not isinstance(target_websites, list) or not target_websites:
+        return ["No websites provided. Specify at least one website to search."]
 
     log_message = f"Search docs for [{query_text}] from {target_websites}, {docs_per_site} docs each"
     print(log_message)

@@ -57,9 +57,9 @@ def select_websites(query: str, k: int = 3) -> List[str]:
     """
     Select the top-k websites for a query by embedding similarity (Tool_E).
 
-    The server scores each of the 100 websites by the dot product between the
+    The server scores each of the 100 websites by cosine similarity between the
     query embedding and the website embedding (mean of 100 sampled document
-    embeddings) and returns them sorted by score.
+    embeddings, L2-normalized) and returns them sorted by score.
 
     Args:
         query: search query text

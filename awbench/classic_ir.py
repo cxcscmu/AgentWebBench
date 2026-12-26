@@ -1,7 +1,10 @@
 """
-Classic IR baseline for the Web Search task: API-based dense retrieval, no LLM / no agents.
+Classic IR baseline for the Web Search task: centralized dense retrieval over the
+global corpus, no LLM / no agents.
 
-For each query it calls the AgentWebBench search API and writes result_{id}.json files
+The hosted AgentWebBench API only supports per-website search, so this baseline
+needs a local global index (see awbench/doc_retrieval.py and AWBENCH_GLOBAL_INDEX_DIR).
+For each query it retrieves the top-k documents and writes result_{id}.json files
 compatible with the document evaluation (awbench/evaluation/document_evaluation.py).
 This is the paper's "Classic IR" row -- a non-agent reference point.
 
@@ -45,7 +48,7 @@ def write_result(answer_dir, qid, question, doc_ids):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Classic IR: API retrieval baseline (no LLM).")
+    parser = argparse.ArgumentParser(description="Classic IR: centralized dense retrieval over the local global index (no LLM).")
     parser.add_argument("--batch_file", required=True,
                         help="Web Search dataset JSON (array of {id, question, doc_ids}).")
     parser.add_argument("--answer_dir", default=None,

@@ -51,3 +51,29 @@ def search(query: str, k: int, website: Optional[str] = None) -> List[dict]:
         results.append({"doc_id": doc_id, "doc_text": doc_text, "url": doc_url})
 
     return results
+
+
+def select_websites(query: str, k: int = 3) -> List[str]:
+    """
+    Select the top-k websites for a query by embedding similarity (Tool_E).
+
+    The server scores each of the 100 websites by the dot product between the
+    query embedding and the website embedding (mean of 100 sampled document
+    embeddings) and returns them sorted by score.
+
+    Args:
+        query: search query text
+        k: number of websites to return
+
+    Returns:
+        List of website domains, most similar first.
+    """
+    base = _api_base()
+    if base.rstrip("/").endswith("/search"):
+        url = base.rstrip("/")[: -len("/search")] + "/select_websites"
+    else:
+        url = base.rstrip("/") + "/select_websites"
+
+    resp = requests.get(url, params={"query": query, "k": k}, timeout=30)
+    resp.raise_for_status()
+    return [item["website"] for item in resp.json().get("websites", [])]

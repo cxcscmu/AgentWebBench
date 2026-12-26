@@ -4,8 +4,11 @@ Website retrieval functions: query_websites and related utilities.
 import os
 from typing import Dict, List, Union
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from awbench.utils.awbench_api import search as awbench_search
+from awbench.utils.awbench_api import select_websites
 from awbench.retriever import get_website_retriever
+
+# Tool_E: number of websites selected by query-website embedding similarity.
+TOOL_EMBED_TOP_K_SITES = 3
 
 
 def _append_debug_log(log_dir: str, message: str) -> None:
@@ -139,13 +142,20 @@ def query_websites(query: Union[Dict, str], agent_mode: bool = False, log_dir: s
             return ["No websites or query text provided."]
 
     elif isinstance(query, str):
-        print("Global API mode")
+        print("Embedding mode")
         query_text = query
 
     if not query_text:
         return ["Not a valid query."]
 
-    log_message = f"Search docs for [{query_text}] from {target_websites or 'global'}, {docs_per_site} docs each"
+    # Embedding mode (tool_embed): pick the top-k websites by query-website
+    # embedding similarity, then search each selected website.
+    if not target_websites:
+        target_websites = select_websites(query_text, k=TOOL_EMBED_TOP_K_SITES)
+        if not target_websites:
+            return ["No websites selected for this query."]
+
+    log_message = f"Search docs for [{query_text}] from {target_websites}, {docs_per_site} docs each"
     print(log_message)
 
     if log_dir:
@@ -157,18 +167,10 @@ def query_websites(query: Union[Dict, str], agent_mode: bool = False, log_dir: s
         except Exception as e:
             print(f"Warning: Failed to write to debug log: {e}")
 
-    if target_websites:
-        # Per-website search
-        if agent_mode:
-            return retrieve_top_docs_for_websites_with_agents(
-                target_websites, docs_per_site, query_text=query_text, use_llm_agents=True,
-                log_dir=log_dir, question_id=question_id,
-                content_agent_max_turns=content_agent_max_turns, llm_config=llm_config,
-            )
-        else:
-            return retrieve_top_docs_for_websites(query_text, target_websites, docs_per_site)
-    else:
-        # Global search: no specific websites requested
-        results = awbench_search(query_text, k=docs_per_site)
-        docs = [{"doc_id": r["doc_id"], "doc_text": r["doc_text"]} for r in results]
-        return [{"website": "global", "documents": docs}]
+    if agent_mode:
+        return retrieve_top_docs_for_websites_with_agents(
+            target_websites, docs_per_site, query_text=query_text, use_llm_agents=True,
+            log_dir=log_dir, question_id=question_id,
+            content_agent_max_turns=content_agent_max_turns, llm_config=llm_config,
+        )
+    return retrieve_top_docs_for_websites(query_text, target_websites, docs_per_site)
